@@ -25,67 +25,67 @@
 
         <div class="form-group">
           <label>Age</label>
-          <input type="number" name="age" placeholder="e.g. 58" required />
+          <input type="number" name="age" placeholder="e.g. 58" value="{{ form.age if form }}" required />
         </div>
 
         <div class="form-group">
           <label>Gender (1=Male, 0=Female)</label>
-          <input type="number" name="gender" min="0" max="1" placeholder="1 or 0" required />
+          <input type="number" name="gender" min="0" max="1" placeholder="1 or 0" value="{{ form.gender if form }}" required />
         </div>
 
         <div class="form-group">
           <label>Chest Pain Type (cp) 0–3</label>
-          <input type="number" name="cp" min="0" max="3" placeholder="0–3" required />
+          <input type="number" name="cp" min="0" max="3" placeholder="0–3" value="{{ form.cp if form }}" required />
         </div>
 
         <div class="form-group">
           <label>Resting Blood Pressure</label>
-          <input type="number" name="trestbps" placeholder="e.g. 130" required />
+          <input type="number" name="trestbps" placeholder="e.g. 130" value="{{ form.trestbps if form }}" required />
         </div>
 
         <div class="form-group">
           <label>Cholesterol (mg/dl)</label>
-          <input type="number" name="chol" placeholder="e.g. 246" required />
+          <input type="number" name="chol" placeholder="e.g. 246" value="{{ form.chol if form }}" required />
         </div>
 
         <div class="form-group">
           <label>Fasting Blood Sugar &gt;120 (1=Yes, 0=No)</label>
-          <input type="number" name="fbs" min="0" max="1" placeholder="1 or 0" required />
+          <input type="number" name="fbs" min="0" max="1" placeholder="1 or 0" value="{{ form.fbs if form }}" required />
         </div>
 
         <div class="form-group">
           <label>Resting ECG (restecg) 0–2</label>
-          <input type="number" name="restecg" min="0" max="2" placeholder="0–2" required />
+          <input type="number" name="restecg" min="0" max="2" placeholder="0–2" value="{{ form.restecg if form }}" required />
         </div>
 
         <div class="form-group">
           <label>Max Heart Rate (thalach)</label>
-          <input type="number" name="thalach" placeholder="e.g. 152" required />
+          <input type="number" name="thalach" placeholder="e.g. 152" value="{{ form.thalach if form }}" required />
         </div>
 
         <div class="form-group">
           <label>Exercise Induced Angina (1=Yes, 0=No)</label>
-          <input type="number" name="exang" min="0" max="1" placeholder="1 or 0" required />
+          <input type="number" name="exang" min="0" max="1" placeholder="1 or 0" value="{{ form.exang if form }}" required />
         </div>
 
         <div class="form-group">
           <label>ST Depression (oldpeak)</label>
-          <input type="number" name="oldpeak" step="0.1" placeholder="e.g. 1.0" required />
+          <input type="number" name="oldpeak" step="0.1" placeholder="e.g. 1.0" value="{{ form.oldpeak if form }}" required />
         </div>
 
         <div class="form-group">
           <label>Slope of ST Segment (0–2)</label>
-          <input type="number" name="slope" min="0" max="2" placeholder="0–2" required />
+          <input type="number" name="slope" min="0" max="2" placeholder="0–2" value="{{ form.slope if form }}" required />
         </div>
 
         <div class="form-group">
           <label>Major Vessels Colored (ca) 0–4</label>
-          <input type="number" name="ca" min="0" max="4" placeholder="0–4" required />
+          <input type="number" name="ca" min="0" max="4" placeholder="0–4" value="{{ form.ca if form }}" required />
         </div>
 
         <div class="form-group">
           <label>Thalassemia (thal) 0–3</label>
-          <input type="number" name="thal" min="0" max="3" placeholder="0–3" required />
+          <input type="number" name="thal" min="0" max="3" placeholder="0–3" value="{{ form.thal if form }}" required />
         </div>
 
       </div>
@@ -94,10 +94,21 @@
     </form>
 
     {% if result %}
-    <div class="result-box {{ 'positive' if result.prediction == 1 else 'negative' }}">
-      <p class="label">{{ result.prediction_label }}</p>
-      <p>Probability: <strong>{{ "%.1f"|format(result.probability * 100) }}%</strong></p>
-    </div>
+      {% if result.prediction == 1 %}
+      <div class="result-box positive">
+        <p class="label">&#9888; {{ result.prediction_label }}</p>
+        <p>Probability: <strong>{{ "%.1f"|format(result.probability * 100) }}%</strong></p>
+      </div>
+      {% elif result.prediction == 0 %}
+      <div class="result-box negative">
+        <p class="label">&#10003; {{ result.prediction_label }}</p>
+        <p>Probability: <strong>{{ "%.1f"|format(result.probability * 100) }}%</strong></p>
+      </div>
+      {% else %}
+      <div class="result-box error">
+        <p class="label">&#9888; {{ result.prediction_label }}</p>
+      </div>
+      {% endif %}
     {% endif %}
 
   </div>

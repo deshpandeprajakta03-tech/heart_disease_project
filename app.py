@@ -28,7 +28,12 @@ print("Model, scaler, and feature columns loaded successfully.")
 # ---------------------------------------------------------------
 # 2. Connect to MongoDB (also happens once, at startup)
 # ---------------------------------------------------------------
-client = MongoClient(config.MONGO_URI)
+client = MongoClient(
+    config.MONGO_URI,
+    serverSelectionTimeoutMS=5000,
+    connectTimeoutMS=5000,
+    socketTimeoutMS=5000
+)
 db = client[config.DB_NAME]
 collection = db[config.COLLECTION_NAME]
 
@@ -86,13 +91,17 @@ def predict():
             "probability": round(probability, 4),
             "created_at": datetime.utcnow()
         }
-        inserted = collection.insert_one(record)
+        try:
+            inserted = collection.insert_one(record)
+            mongo_id = str(inserted.inserted_id)
+        except Exception:
+            mongo_id = "unavailable"
 
         return jsonify({
             "prediction": prediction,
             "prediction_label": result,
             "probability": round(probability, 4),
-            "mongodb_record_id": str(inserted.inserted_id)
+            "mongodb_record_id": mongo_id
         })
 
     except Exception as e:
@@ -118,14 +127,19 @@ def predict_form():
             "probability": round(probability, 4),
             "created_at": datetime.utcnow()
         }
-        collection.insert_one(record)
-        return render_template("index.html", result={
-            "prediction": prediction,
-            "prediction_label": result_label,
-            "probability": round(probability, 4)
-        })
+        try:
+            collection.insert_one(record)
+        except Exception:
+            pass
+        return render_template("index.html",
+            result={"prediction": prediction, "prediction_label": result_label, "probability": round(probability, 4)},
+            form=input_data
+        )
     except Exception as e:
-        return render_template("index.html", result={"prediction_label": f"Error: {e}", "prediction": -1, "probability": 0})
+        return render_template("index.html",
+            result={"prediction": -1, "prediction_label": f"Error: {str(e)}", "probability": 0},
+            form=request.form
+        )
 
 
 # ---------------------------------------------------------------
@@ -133,13 +147,15 @@ def predict_form():
 # ---------------------------------------------------------------
 @app.route("/records", methods=["GET"])
 def get_records():
-    if request.headers.get("Accept", "").startswith("application/json"):
+    try:
         records = list(collection.find({}, {"_id": 0}))
+        for r in records:
+            if "created_at" in r:
+                r["created_at"] = r["created_at"].strftime("%Y-%m-%d %H:%M:%S")
+    except Exception:
+        records = []
+    if request.headers.get("Accept", "").startswith("application/json"):
         return jsonify(records)
-    records = list(collection.find({}, {"_id": 0}))
-    for r in records:
-        if "created_at" in r:
-            r["created_at"] = r["created_at"].strftime("%Y-%m-%d %H:%M:%S")
     return render_template("records.html", records=records)
 
 
