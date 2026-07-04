@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Prediction Records</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<header>
+  <h1>&#10084; Heart Disease Prediction System</h1>
+  <nav>
+    <a href="/">Predict</a>
+    <a href="/records">Records</a>
+  </nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>Prediction Records</h2>
+
+    {% if records %}
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Prediction</th>
+          <th>Probability</th>
+          <th>Date (UTC)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td>{{ loop.index }}</td>
+          <td>
+            <span class="badge {{ 'positive' if r.prediction == 1 else 'negative' }}">
+              {{ r.prediction_label }}
+            </span>
+          </td>
+          <td>{{ "%.1f"|format(r.probability * 100) }}%</td>
+          <td>{{ r.created_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-msg">No records found. Make a prediction first.</p>
+    {% endif %}
+
+  </div>
+</div>
+
+</body>
+</html>
