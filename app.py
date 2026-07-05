@@ -10,10 +10,7 @@ import config
 
 app = Flask(__name__)
 
-# ---------------------------------------------------------------
-# 1. Load the trained model, scaler, and feature column order
-#    (this happens ONCE, when the server starts — not per request)
-# ---------------------------------------------------------------
+
 with open(config.MODEL_PATH, "rb") as f:
     model = pickle.load(f)
 
@@ -25,9 +22,7 @@ with open(config.FEATURE_COLUMNS_PATH, "rb") as f:
 
 print("Model, scaler, and feature columns loaded successfully.")
 
-# ---------------------------------------------------------------
-# 2. Connect to MongoDB (also happens once, at startup)
-# ---------------------------------------------------------------
+
 client = MongoClient(
     config.MONGO_URI,
     serverSelectionTimeoutMS=5000,
@@ -40,24 +35,13 @@ collection = db[config.COLLECTION_NAME]
 print(f"Connected to MongoDB database '{config.DB_NAME}', collection '{config.COLLECTION_NAME}'.")
 
 
-# ---------------------------------------------------------------
-# 3. Health check route — visit this in a browser to confirm
-#    the API is alive
-# ---------------------------------------------------------------
+
 @app.route("/", methods=["GET"])
 def home():
     return render_template("index.html")
 
 
-# ---------------------------------------------------------------
-# 4. Prediction route
-#    Expects a JSON body like:
-#    {
-#        "age": 58, "gender": 1, "cp": 0, "trestbps": 130, "chol": 246,
-#        "fbs": 0, "restecg": 0, "thalach": 152, "exang": 0, "oldpeak": 1.0,
-#        "slope": 1, "ca": 0, "thal": 2
-#    }
-# ---------------------------------------------------------------
+
 @app.route("/predict", methods=["POST"])
 def predict():
     try:
@@ -108,9 +92,7 @@ def predict():
         return jsonify({"error": str(e)}), 500
 
 
-# ---------------------------------------------------------------
-# 5. HTML form prediction route
-# ---------------------------------------------------------------
+
 @app.route("/predict_form", methods=["POST"])
 def predict_form():
     try:
@@ -142,9 +124,7 @@ def predict_form():
         )
 
 
-# ---------------------------------------------------------------
-# 6. Bonus route — view all saved predictions from MongoDB
-# ---------------------------------------------------------------
+
 @app.route("/records", methods=["GET"])
 def get_records():
     try:
