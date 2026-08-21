@@ -23,16 +23,47 @@ with open(config.FEATURE_COLUMNS_PATH, "rb") as f:
 print("Model, scaler, and feature columns loaded successfully.")
 
 
-client = MongoClient(
-    config.MONGO_URI,
-    serverSelectionTimeoutMS=5000,
-    connectTimeoutMS=5000,
-    socketTimeoutMS=5000
-)
-db = client[config.DB_NAME]
-collection = db[config.COLLECTION_NAME]
+client = None
+collection = None
 
-print(f"Connected to MongoDB database '{config.DB_NAME}', collection '{config.COLLECTION_NAME}'.")
+try:
+    client = MongoClient(
+        config.MONGO_URI,
+        serverSelectionTimeoutMS=5000,
+        connectTimeoutMS=5000,
+        socketTimeoutMS=5000
+    )
+    client.admin.command("ping")
+    db = client[config.DB_NAME]
+    collection = db[config.COLLECTION_NAME]
+    print(f"Connected to MongoDB database '{config.DB_NAME}', collection '{config.COLLECTION_NAME}'.")
+except Exception as exc:
+    print(f"MongoDB unavailable: {exc}. Prediction storage is disabled.")
+    client = None
+    collection = None
+
+
+def save_prediction_record(record):
+    if collection is None:
+        return None
+    try:
+        inserted = collection.insert_one(record)
+        return str(inserted.inserted_id)
+    except Exception:
+        return None
+
+
+def get_prediction_records():
+    if collection is None:
+        return []
+    try:
+        records = list(collection.find({}, {"_id": 0}))
+        for r in records:
+            if "created_at" in r:
+                r["created_at"] = r["created_at"].strftime("%Y-%m-%d %H:%M:%S")
+        return records
+    except Exception:
+        return []
 
 
 
@@ -67,7 +98,7 @@ def predict():
 
         result = "Heart Disease" if prediction == 1 else "No Heart Disease"
 
-        # ---- Save this record into MongoDB ----
+        # ---- Save this record into MongoDB when available ----
         record = {
             "input": input_data,
             "prediction": prediction,
@@ -75,17 +106,13 @@ def predict():
             "probability": round(probability, 4),
             "created_at": datetime.utcnow()
         }
-        try:
-            inserted = collection.insert_one(record)
-            mongo_id = str(inserted.inserted_id)
-        except Exception:
-            mongo_id = "unavailable"
+        mongo_id = save_prediction_record(record)
 
         return jsonify({
             "prediction": prediction,
             "prediction_label": result,
             "probability": round(probability, 4),
-            "mongodb_record_id": mongo_id
+            "mongodb_record_id": mongo_id or "unavailable"
         })
 
     except Exception as e:
@@ -109,10 +136,7 @@ def predict_form():
             "probability": round(probability, 4),
             "created_at": datetime.utcnow()
         }
-        try:
-            collection.insert_one(record)
-        except Exception:
-            pass
+        save_prediction_record(record)
         return render_template("index.html",
             result={"prediction": prediction, "prediction_label": result_label, "probability": round(probability, 4)},
             form=input_data
@@ -127,13 +151,7 @@ def predict_form():
 
 @app.route("/records", methods=["GET"])
 def get_records():
-    try:
-        records = list(collection.find({}, {"_id": 0}))
-        for r in records:
-            if "created_at" in r:
-                r["created_at"] = r["created_at"].strftime("%Y-%m-%d %H:%M:%S")
-    except Exception:
-        records = []
+    records = get_prediction_records()
     if request.headers.get("Accept", "").startswith("application/json"):
         return jsonify(records)
     return render_template("records.html", records=records)
